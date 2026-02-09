@@ -34,7 +34,7 @@ import { DeliveryModule } from './delivery/delivery.module';
     //   database: process.env.DB_DATABASE!,
     //   autoLoadEntities: true,
     //   synchronize: true,
-    // }),
+    // })
     TypeOrmModule.forRoot({
   type: 'postgres',
   url: process.env.DATABASE_URL,

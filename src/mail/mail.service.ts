@@ -1,17 +1,27 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { MailerService } from '@nestjs-modules/mailer';
+import { Injectable } from '@nestjs/common';
+import * as SibApiV3Sdk from 'sib-api-v3-sdk';
 
 @Injectable()
 export class MailService {
-  constructor(private readonly mailer: MailerService) {}
+     private client: SibApiV3Sdk.TransactionalEmailsApi;
+  constructor() {
+     if (!process.env.BREVO_API_KEY) {
+      throw new Error('BREVO_API_KEY not set!');
+    }
 
+    const client = SibApiV3Sdk.ApiClient.instance;
+client.authentications['api-key'].apiKey = process.env.BREVO_API_KEY;
+
+ this.client = new SibApiV3Sdk.TransactionalEmailsApi();
+  }
   // ## Sending Welcome Email to user
   async sendWelcomeEmail(to: string, name: string) {
-   try {
-     return await this.mailer.sendMail({
-      to,
-      subject: 'Welcome to Amazon - Start Shopping Today! 🛍️',
-      html: `
+    try {
+    const result = await this.client.sendTransacEmail({
+        sender: {   name: "All Works E-Commerce", email: process.env.BREVO_SENDER! },
+      to:[{ email: to }],
+      subject: 'Welcome to All Works E-Commerce - Start Shopping Today! 🛍️',
+      htmlContent: `
 <!DOCTYPE html>
 <html>
 <head>
@@ -255,18 +265,18 @@ export class MailService {
 
     `,
     });
-   } catch (error) {
-     throw new BadRequestException('Failed to send welcome email');
-   }
+    } catch (error) {
+        console.error('Error sending email:', error);
+    }
   }
 
   // ## Sending Forgot link to User
   async sendForgotPasswordEmail(to: string, resetPasswordUrl: string) {
-   try {
-     return await this.mailer.sendMail({
+    await this.client.sendTransacEmail({
+        sender: {   name: "All Works E-Commerce", email: process.env.BREVO_SENDER! },
       to,
-      subject: 'Amazon - Password Recovery Assistance',
-      html: `
+      subject: 'All Works E-Commerce - Password Recovery Assistance',
+      htmlContent: `
 <!DOCTYPE html>
 <html>
 <head>
@@ -430,18 +440,16 @@ export class MailService {
 </html>
     `,
     });
-   } catch (error) {
-     throw new BadRequestException('Failed to send password recovery email');
-   }
   }
 
   // ## Sending Registration OTP for User
   async sendOTPEmail(to: string, name: string, otp: string) {
-    try {
-        return await this.mailer.sendMail({
-      to,
-      subject: 'Amazon - Your One-Time Password (OTP)',
-      html: `
+   try {
+    const result = await this.client.sendTransacEmail({
+    sender: {   name: "All Works E-Commerce", email: process.env.BREVO_SENDER! },
+      to:[{ email: to }],
+      subject: 'All Works E- Commerce - Your One-Time Password (OTP)',
+       htmlContent: `
 <!DOCTYPE html>
 <html>
 <head>
@@ -622,18 +630,18 @@ export class MailService {
 </html>
     `,
     });
-    } catch (error) {
-        throw new BadRequestException('Failed to send OTP email');
-    }
+   } catch (error) {
+      console.error('Error sending OTP email:', error);
+   }
   }
 
   // ## Sending Invoice
   async sendInvoice(to: string, name: string, invoiceUrl: string) {
-  try {
-      return await this.mailer.sendMail({
-      to,
-      subject: 'Amazon - Invoice Download For Your Order',
-      html:`<!DOCTYPE html>
+    await this.client.sendTransacEmail({
+        sender: {   name: "All Works E-Commerce", email: process.env.BREVO_SENDER! },
+      to:[{ email: to }],
+      subject: 'All Works E-Commerce - Invoice Download For Your Order',
+      htmlContent:`<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8" />
@@ -731,8 +739,5 @@ Thank you for choosing us. Your premium invoice is ready.
 </html> `
 
     });
-  } catch (error) {
-    throw new BadRequestException('Failed to send invoice email');
-  }
   }
 }
