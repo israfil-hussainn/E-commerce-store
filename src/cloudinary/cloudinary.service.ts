@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { UploadApiResponse, v2 as cloudinary } from 'cloudinary';
 
 @Injectable()
@@ -6,7 +6,8 @@ export class CloudinaryService {
 
   // ## Upload Media to Server 
 async uploadImage(files: Express.Multer.File[] | Express.Multer.File, folder:string):Promise<UploadApiResponse[]>{
-  const filesArray = Array.isArray(files) ? files : [files]
+try {
+    const filesArray = Array.isArray(files) ? files : [files]
 
   const allowedImageTypes = [
     'image/png',
@@ -46,11 +47,18 @@ async uploadImage(files: Express.Multer.File[] | Express.Multer.File, folder:str
     })
   )
   return Promise.all(uploadPromises)
+} catch (error) {
+  throw new BadRequestException('Failed to upload images');
+}
 }
 
 // ## Delete Media From Server
 async deleteImage(publicId: string) {
-  return cloudinary.uploader.destroy(publicId);
+  try {
+    return cloudinary.uploader.destroy(publicId);
+  } catch (error) {
+    throw new BadRequestException('Failed to delete image');
+  }
 }
 
 }

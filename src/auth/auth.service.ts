@@ -40,7 +40,8 @@ export class AuthService {
     name: string;
     googleId: string;
   }) {
-    let user = await this.userRepository.findOne({
+    try {
+      let user = await this.userRepository.findOne({
       where: { email: details.email },
     });
 
@@ -56,11 +57,15 @@ export class AuthService {
     }
 
     return user;
+    } catch (error) {
+      throw new BadRequestException('Failed to validate Google user');
+    }
   }
 
   // ## For login with Google
   login(user: User) {
-    const payload = {
+    try {
+      const payload = {
       sub: user.id,
       email: user.email,
     };
@@ -75,11 +80,15 @@ export class AuthService {
         provider: user.provider,
       },
     };
+    } catch (error) {
+       throw new BadRequestException('Failed to validate Google user');
+    }
   }
 
   // ## Creating User and keep data in redis and setting rate limiting in this and send otp via mail
   async createUser(registerUserDTO: registerDto): Promise<{ message: string }> {
-    const { name, email, password } = registerUserDTO;
+   try {
+     const { name, email, password } = registerUserDTO;
 
     const existingUser = await this.userRepository.findOne({
       where: { email },
@@ -134,11 +143,15 @@ export class AuthService {
     return {
       message: 'OTP sent successfully. Please verify within 10 minutes.',
     };
+   } catch (error) {
+     throw new BadRequestException('Failed to create user');
+   }
   }
 
   // ## Verify Otp and save in User DB and send mail
   async verifyOtp(otp: string) {
-    const email = await this.redis.get(`otp:${otp}`);
+   try {
+     const email = await this.redis.get(`otp:${otp}`);
 
     const countKey = `otp:count:${email}`;
     const count = await this.redis.incr(countKey);
@@ -200,13 +213,17 @@ export class AuthService {
     await this.mailService.sendWelcomeEmail(user.email, user.name);
 
     return { message: 'Signup successful!', accessToken, refreshToken };
+   } catch (error) {
+     throw new BadRequestException('Failed to verify OTP');
+   }
   }
 
   // ## Login into the account of User
   async loginUser(
     loginUserDto: loginDto,
   ): Promise<{ message: string; accessToken: string; refreshToken: string }> {
-    // Find user by email
+try {
+      // Find user by email
     const user = await this.userRepository.findOne({
       where: { email: loginUserDto.email },
     });
@@ -250,11 +267,15 @@ export class AuthService {
       accessToken: accessToken,
       refreshToken: refreshToken,
     };
+  } catch (error) {
+    throw new BadRequestException('Failed to login');
+  }
   }
 
   // ## Creating refresh token that user will continue their journey without login intruption
   async refreshToken(id: string, providedRefreshToken: string) {
-    const user = await this.userRepository.findOne({ where: { id } });
+    try {
+      const user = await this.userRepository.findOne({ where: { id } });
     if (!user || !user.hashedRefreshToken)
       throw new UnauthorizedException('Invalid refresh token');
 
@@ -290,11 +311,15 @@ export class AuthService {
     });
 
     return { accessToken: newAccessToken, refreshToken: newRefreshToken };
+    } catch (error) {
+      throw new BadRequestException('Failed to refresh token');
+    }
   }
 
   // ## Logout the User
   async logout(id: string): Promise<{ message: string }> {
-    const user = await this.userRepository.findOne({ where: { id } });
+   try {
+     const user = await this.userRepository.findOne({ where: { id } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -303,6 +328,9 @@ export class AuthService {
       refreshTokenExpiresAt: new Date(0),
     });
     return { message: 'Logged out successfully' };
+   } catch (error) {
+     throw new BadRequestException('Failed to logout');
+   }
   }
 
   // ## Updating email with new Email
@@ -310,7 +338,8 @@ export class AuthService {
     id: string,
     newEmailDto: updateEmailDto,
   ): Promise<{ message: string }> {
-    const user = await this.userRepository.findOne({ where: { id } });
+   try {
+     const user = await this.userRepository.findOne({ where: { id } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -325,6 +354,9 @@ export class AuthService {
 
     await this.userRepository.update(id, { email: newEmailDto.newEmail });
     return { message: 'Email updated successfully' };
+   } catch (error) {
+     throw new BadRequestException('Failed to update email');
+   }
   }
 
   // ## Updating password after validating old Password
@@ -332,7 +364,8 @@ export class AuthService {
     id: string,
     updatePasswordDto: updatePasswordDto,
   ): Promise<{ message: string }> {
-    const user = await this.userRepository.findOne({ where: { id } });
+    try {
+      const user = await this.userRepository.findOne({ where: { id } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -351,7 +384,10 @@ export class AuthService {
     );
     await this.userRepository.update(id, { password: hashedNewPassword });
     return { message: 'Password updated successfully' };
+  } catch (error) {
+    throw new BadRequestException('Failed to update password');
   }
+}
 
   // ## Deleting User Account
   async deleteAccount(id: string): Promise<{ message: string }> {
@@ -367,7 +403,8 @@ export class AuthService {
   async forgotPassword(
     forgotPasswordDto: forgotPasswordDto,
   ): Promise<{ message: string; url: string }> {
-    const user = await this.userRepository.findOne({
+   try {
+     const user = await this.userRepository.findOne({
       where: { email: forgotPasswordDto.email },
     });
 
@@ -406,15 +443,18 @@ export class AuthService {
 
     await this.redis.set(cooldownKey, '1', 'EX', 180);
 
-    // await this.mailService.sendForgotPasswordEmail(
-    //   user.email,
-    //   resetPasswordUrl,
-    // );
+    await this.mailService.sendForgotPasswordEmail(
+      user.email,
+      resetPasswordUrl,
+    );
 
     return {
       message: 'Password reset link has been sent to your email',
       url: resetPasswordUrl,
     };
+   } catch (error) {
+     throw new BadRequestException('Failed to initiate password reset');
+   }
   }
 
   // ## resetting User Password
@@ -423,7 +463,8 @@ export class AuthService {
     email: string,
     resetPasswordDto: resetPasswordDto,
   ): Promise<{ message: string }> {
-    const storedEmail = await this.redis.get(`forgot:${resetToken}`);
+  try {
+      const storedEmail = await this.redis.get(`forgot:${resetToken}`);
 
     if (!storedEmail) {
       throw new UnauthorizedException(
@@ -447,11 +488,15 @@ export class AuthService {
     await this.redis.del(`forgot:${resetToken}`);
 
     return { message: 'Password has been reset successfully' };
+  } catch (error) {
+    throw new BadRequestException('Failed to reset password');
+  }
   }
 
   // ## Converting User to vendor
   async convertToVendor(id: string): Promise<{ message: string }> {
-    const user = await this.userRepository.findOne({ where: { id } });
+    try {
+      const user = await this.userRepository.findOne({ where: { id } });
 
     if (!user) {
       throw new NotFoundException('User not found');
@@ -466,5 +511,8 @@ export class AuthService {
     await this.userRepository.save(user);
 
     return { message: 'User role updated to vendor successfully' };
+    } catch (error) {
+      throw new BadRequestException('Failed to convert user to vendor');
+    }
   }
 }

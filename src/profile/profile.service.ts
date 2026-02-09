@@ -23,20 +23,20 @@ export class ProfileService {
     dto: AddProfileDto,
     avatarFile?: Express.Multer.File,
   ): Promise<{ message: string; profile: Profile }> {
+    try {
     let profile = await this.profileRepository.findOne({ where: { userId } });
 
     if (!profile) {
       profile = this.profileRepository.create({ userId });
     }
 
-    // ✅ Sirf allowed fields update
     profile.phoneNumber = dto.phoneNumber ?? profile.phoneNumber;
     profile.secondaryPhoneNumber =
       dto.secondaryPhoneNumber ?? profile.secondaryPhoneNumber;
     profile.upiId = dto.upiId ?? profile.upiId;
     profile.description = dto.description ?? profile.description;
 
-    try {
+    
       if (avatarFile) {
         if (profile.avatarPublicId) {
           await this.CloudinaryService.deleteImage(profile.avatarPublicId);
@@ -69,13 +69,13 @@ export class ProfileService {
     dto: AddProfileVendorDto,
     bankPassbookFile?: Express.Multer.File,
   ): Promise<{ message: string; profile: Profile }> {
+      try {
     let profile = await this.profileRepository.findOne({ where: { userId } });
 
     if (!profile) {
       profile = this.profileRepository.create({ userId });
     }
 
-    // ✅ Only vendor business fields update
     profile.businessName = dto.businessName ?? profile.businessName;
     profile.gstNumber = dto.gstNumber ?? profile.gstNumber;
     profile.panCardNumber = dto.panCardNumber ?? profile.panCardNumber;
@@ -85,7 +85,7 @@ export class ProfileService {
       dto.bankAccountNumber ?? profile.bankAccountNumber;
     profile.bankIFSCCode = dto.bankIFSCCode ?? profile.bankIFSCCode;
 
-    try {
+  
       if (bankPassbookFile) {
         if (profile.bankPassbookPublicId) {
           await this.CloudinaryService.deleteImage(

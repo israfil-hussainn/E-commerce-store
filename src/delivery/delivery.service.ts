@@ -16,7 +16,8 @@ export class DeliveryService {
 
   // ## Not Ready yet Confirmation of Payments
   async confirmCodPayment(paymentId: string, deliveryBoyId: string) {
-    const payment = await this.PaymentRepository.findOne({
+   try {
+     const payment = await this.PaymentRepository.findOne({
       where: { paymentId },
     });
     if (!payment) {
@@ -35,5 +36,8 @@ export class DeliveryService {
       paymentId: payment.paymentId,
       status: payment.status,
     };
+   } catch (error) {
+     throw new BadRequestException('Failed to confirm COD payment');
+   }
   }
 }

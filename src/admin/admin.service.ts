@@ -38,7 +38,8 @@ export class AdminService {
 
   // ## Creating User By Admin with Name , Email, and Password
   async createUser(createUserDto: CreateUserDto): Promise<User> {
-    const { email, password } = createUserDto;
+   try {
+     const { email, password } = createUserDto;
 
     const existingUser = await this.UserRepository.findOne({
       where: { email },
@@ -58,13 +59,20 @@ export class AdminService {
     await this.UserRepository.save(user);
 
     return user;
+   } catch (error) {
+     throw new BadRequestException('Failed to create user');
+   }
   }
 
   // ## Deleteting User with UserId
   async deleteAccount(id: string): Promise<{ message: string }> {
-    await this.UserRepository.findOne({ where: { id } });
+    try {
+      await this.UserRepository.findOne({ where: { id } });
     await this.UserRepository.delete(id);
     return { message: 'Account deleted successfully' };
+    } catch (error) {
+      throw new BadRequestException('Failed to delete account');
+    }
   }
 
   // ## Fetching All Details of User using their search email, name, role with Pagination the details related of his Profile, Address, Cart, Review and Payments
@@ -74,7 +82,8 @@ export class AdminService {
     page?: number;
     limit?: number;
   }) {
-    const { search, role, page = 1, limit = 10 } = filters;
+   try {
+     const { search, role, page = 1, limit = 10 } = filters;
 
     // # Building The Query for Result
     const query = this.UserRepository.createQueryBuilder('user');
@@ -224,11 +233,15 @@ export class AdminService {
       limit,
       data,
     };
+   } catch (error) {
+     throw new BadRequestException('Failed to fetch user data');
+   }
   }
 
-  // ## Fetching all Paument Records during Given date
+  // ## Fetching all Payment Records during Given date
   async getPaymentStats(start: Date, end: Date) {
-    end.setHours(23, 59, 59, 999);
+    try {
+      end.setHours(23, 59, 59, 999);
 
     if (!start || !end) {
       throw new BadRequestException('startDate and endDate are required');
@@ -251,5 +264,8 @@ export class AdminService {
       startDate: start,
       endDate: end,
     };
+    } catch (error) {
+      throw new BadRequestException('Failed to fetch payment stats');
+    }
   }
 }

@@ -101,7 +101,8 @@ export class ProductService {
     dto: updateProductImageDto,
     file?: Express.Multer.File,
   ): Promise<{ message: string; product: Product }> {
-    const product = await this.productRepository.findOne({
+try {
+      const product = await this.productRepository.findOne({
       where: { userId, productId },
     });
 
@@ -118,32 +119,32 @@ export class ProductService {
 
     const folderName = `${this.productRepository.metadata.tableName}/${userId}/${productId}`;
 
-    // 1️⃣ OLD IMAGE DELETE
     const oldImage = product.images[index];
     if (oldImage?.publicId) {
       await this.CloudinaryService.deleteImage(oldImage.publicId);
     }
 
-    // 2️⃣ NEW IMAGE UPLOAD
     if (!file) {
       throw new BadRequestException('No file provided for image update');
     }
     const result = await this.CloudinaryService.uploadImage(file, folderName);
     const uploadResult = Array.isArray(result) ? result[0] : result;
 
-    // 3️⃣ REPLACE SPECIFIC IMAGE INDEX
     product.images[index] = {
       url: uploadResult.secure_url,
       publicId: uploadResult.public_id,
     };
-
-    // 4️⃣ SAVE
     await this.productRepository.save(product);
 
     return {
       message: 'Image updated successfully',
       product,
     };
+} catch (error) {
+  throw new BadRequestException(
+    error.message || 'Failed to update product image',
+  );
+}
   }
 
   // ## Fetching all products of own uploading products

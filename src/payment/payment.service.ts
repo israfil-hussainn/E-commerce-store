@@ -42,7 +42,8 @@ export class PaymentService {
 
   // ## Creating Online Payment of User
   async createOnlinePayment(userId: string, sessionId: string) {
-    const sessionRaw = await this.redis.get(`checkout:${sessionId}`);
+    try {
+      const sessionRaw = await this.redis.get(`checkout:${sessionId}`);
     if (!sessionRaw) throw new BadRequestException('Checkout session expired');
 
     const session = JSON.parse(sessionRaw);
@@ -143,11 +144,15 @@ export class PaymentService {
       currency: 'INR',
       key: process.env.TEST_KEY,
     };
+    } catch (error) {
+      throw new BadRequestException('Failed to create online order');
+    }
   }
 
   // ## Creating cash On Delivery Payment of User
   async createCodOrder(userId: string, sessionId: string) {
-    const sessionRaw = await this.redis.get(`checkout:${sessionId}`);
+   try {
+     const sessionRaw = await this.redis.get(`checkout:${sessionId}`);
     if (!sessionRaw) throw new BadRequestException('Checkout session expired');
 
     const session = JSON.parse(sessionRaw);
@@ -248,16 +253,23 @@ export class PaymentService {
       paymentMethod: 'COD',
       amount,
     };
+   } catch (error) {
+     throw new BadRequestException('Failed to create checkout session');
+   }
   }
 
   // ## Veryfying Razorpay Signature
   verifySignature(body: Buffer, signature: string): boolean {
-    const expectedSignature = crypto
+    try {
+      const expectedSignature = crypto
       .createHmac('sha256', this.webhookSecret!)
       .update(body)
       .digest('hex');
 
     return expectedSignature === signature;
+    } catch (error) {
+      throw new BadRequestException('Failed to verify signature');
+    }
   }
 
   // ## Creating Invoice of user and Sending after veryfying Payment
@@ -354,7 +366,8 @@ export class PaymentService {
 
   // Veryvying Paments and Sending Invoice to User
   async handleWebhook(event: any) {
-    const eventType = event.event;
+    try {
+      const eventType = event.event;
     const paymentData = event.payload?.payment?.entity;
 
     if (!paymentData?.order_id) return { status: 'ignored' };
@@ -438,5 +451,9 @@ export class PaymentService {
     }
 
     return { status: 'ok' };
+    } catch (error) {
+      console.error('🔥 Post payment failed:', error);
+      return { status: 'error' };
+    }
   }
 }

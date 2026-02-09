@@ -23,7 +23,6 @@ export class CartService {
     productId: string,
   ): Promise<{ message: string; cart: Cart }> {
     try {
-      // 1️⃣ Check product exists
       const product = await this.productRepository.findOne({
         where: { productId },
       });
@@ -32,7 +31,6 @@ export class CartService {
         throw new NotFoundException('Product not found');
       }
 
-      // 2️⃣ Check if already in cart
       const existingCartItem = await this.cartRepository.findOne({
         where: {
           user: { id: userId },
@@ -41,9 +39,7 @@ export class CartService {
         relations: ['product'],
       });
 
-      // 3️⃣ If exists → increase quantity
       if (existingCartItem) {
-        // 🚫 Stock check
         if (existingCartItem.quantity >= product.productStockQuantity) {
           throw new BadRequestException(
             `Only ${product.productStockQuantity} items available in stock`,
@@ -60,7 +56,6 @@ export class CartService {
         };
       }
 
-      // 4️⃣ If not exists → create new cart item
       if (product.productStockQuantity < 1) {
         throw new BadRequestException('Product is out of stock');
       }
@@ -89,8 +84,8 @@ export class CartService {
     cartId: string,
     userId: string,
   ): Promise<{ message: string }> {
-    // 1️⃣ Pehle cart item find karo
-    const cartItem = await this.cartRepository.findOne({
+ try {
+     const cartItem = await this.cartRepository.findOne({
       where: {
         cartId,
         user: { id: userId },
@@ -100,13 +95,14 @@ export class CartService {
     if (!cartItem) {
       throw new NotFoundException('Cart item not found');
     }
-
-    // 2️⃣ Remove karo
     await this.cartRepository.remove(cartItem);
 
     return {
       message: 'Product removed from cart successfully',
     };
+ } catch (error) {
+   throw new BadRequestException('Failed to remove product from cart');
+ }
   }
 
   // ## Get all Products from the Cart

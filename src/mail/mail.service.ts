@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
 
 @Injectable()
@@ -7,7 +7,8 @@ export class MailService {
 
   // ## Sending Welcome Email to user
   async sendWelcomeEmail(to: string, name: string) {
-    return await this.mailer.sendMail({
+   try {
+     return await this.mailer.sendMail({
       to,
       subject: 'Welcome to Amazon - Start Shopping Today! 🛍️',
       html: `
@@ -254,11 +255,15 @@ export class MailService {
 
     `,
     });
+   } catch (error) {
+     throw new BadRequestException('Failed to send welcome email');
+   }
   }
 
   // ## Sending Forgot link to User
   async sendForgotPasswordEmail(to: string, resetPasswordUrl: string) {
-    return await this.mailer.sendMail({
+   try {
+     return await this.mailer.sendMail({
       to,
       subject: 'Amazon - Password Recovery Assistance',
       html: `
@@ -425,11 +430,15 @@ export class MailService {
 </html>
     `,
     });
+   } catch (error) {
+     throw new BadRequestException('Failed to send password recovery email');
+   }
   }
 
   // ## Sending Registration OTP for User
   async sendOTPEmail(to: string, name: string, otp: string) {
-    return await this.mailer.sendMail({
+    try {
+        return await this.mailer.sendMail({
       to,
       subject: 'Amazon - Your One-Time Password (OTP)',
       html: `
@@ -613,11 +622,15 @@ export class MailService {
 </html>
     `,
     });
+    } catch (error) {
+        throw new BadRequestException('Failed to send OTP email');
+    }
   }
 
   // ## Sending Invoice
   async sendInvoice(to: string, name: string, invoiceUrl: string) {
-    return await this.mailer.sendMail({
+  try {
+      return await this.mailer.sendMail({
       to,
       subject: 'Amazon - Invoice Download For Your Order',
       html:`<!DOCTYPE html>
@@ -718,5 +731,8 @@ Thank you for choosing us. Your premium invoice is ready.
 </html> `
 
     });
+  } catch (error) {
+    throw new BadRequestException('Failed to send invoice email');
+  }
   }
 }

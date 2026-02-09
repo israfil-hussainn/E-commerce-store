@@ -26,6 +26,7 @@ export class ReviewService {
     image2?: Express.Multer.File,
     image3?: Express.Multer.File,
   ): Promise<{ message: string; review: Review }> {
+        try {
     const payment = await this.paymentRepository.findOne({
       where: {
         userId: userId,
@@ -56,7 +57,7 @@ export class ReviewService {
     if (!review) {
       throw new BadRequestException('Failed to add Review');
     }
-    try {
+
       if (image1) {
         const folderName = `${this.reviewRepository.metadata.tableName}/${productId}`;
         const result = await this.CloudinaryService.uploadImage(
@@ -109,6 +110,7 @@ export class ReviewService {
     image2?: Express.Multer.File,
     image3?: Express.Multer.File,
   ): Promise<{ message: string; review: Review }> {
+       try {
     const review = await this.reviewRepository.findOne({
       where: {
         userId: userId,
@@ -121,7 +123,7 @@ export class ReviewService {
       throw new BadRequestException('Review not found');
     }
 
-    try {
+ 
       if (image1) {
         if (review.image1PublicId) {
           await this.CloudinaryService.deleteImage(review.image1PublicId);
