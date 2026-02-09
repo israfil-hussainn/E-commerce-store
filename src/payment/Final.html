@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Checkout</title>
+</head>
+<body>
+
+<h2>Checkout</h2>
+
+<div id="phone"></div>
+<div id="addresses"></div>
+<div id="payments"></div>
+
+<br/>
+<button id="confirmBtn">Confirm</button>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+const API = "https://pseudoancestrally-venereal-marnie.ngrok-free.dev";
+const token = "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0NDU1Yjg2Yy00NTI0LTQwYTItOWRmZC0wYTZkN2Y1ZWY5MTQiLCJyb2xlIjoiZGVsaXZlcnkiLCJlbWFpbCI6InNoYWhhYW4xNkBnbWFpbC5jb20iLCJpYXQiOjE3NzA1MzQ3MTcsImV4cCI6MTc3MDU0MDcxN30.0oyJbsLETqT-bn4qK7gUfgvPTCS2U2OqWIYiJuWYVGI"; // replace
+
+const params = new URLSearchParams(window.location.search);
+const checkoutType = params.get("type"); // BUY_NOW | CART
+const productId = params.get("productId");
+
+let checkoutSessionId = "";
+
+/* ================= LOAD OPTIONS ================= */
+async function loadOptions() {
+  try {
+    const body = { checkoutType };
+    if (checkoutType === "BUY_NOW") body.productId = productId;
+
+    const res = await fetch(`${API}/checkout/payment-options`, {
+      method: "POST",
+      headers: {
+        Authorization: token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.message || "Failed");
+      return;
+    }
+
+    checkoutSessionId = data.checkoutSessionId;
+
+    // phone
+    document.getElementById("phone").innerHTML =
+      `<p><b>Phone:</b> ${data.phoneNumber}</p>`;
+
+    // addresses
+    let addrHtml = "<h3>Select Address</h3>";
+    data.addresses.forEach((a, i) => {
+      addrHtml += `
+        <label>
+          <input type="radio" name="address" value="${a.addressId}" ${i===0?"checked":""}>
+          ${a.address}, ${a.city}, ${a.state}
+        </label>
+        <br/>
+      `;
+    });
+    document.getElementById("addresses").innerHTML = addrHtml;
+
+    // payments
+    let payHtml = "<h3>Payment Method</h3>";
+    data.paymentMethods.forEach((p, i) => {
+      payHtml += `
+        <label>
+          <input type="radio" name="payment" value="${p}" ${i===0?"checked":""}>
+          ${p}
+        </label>
+        <br/>
+      `;
+    });
+    document.getElementById("payments").innerHTML = payHtml;
+
+  } catch (err) {
+    console.log(err);
+    alert("Server error");
+  }
+}
+
+/* ================= CONFIRM ================= */
+document.getElementById("confirmBtn").onclick = async () => {
+  try {
+    const address =
+      document.querySelector('input[name="address"]:checked')?.value;
+    const payment =
+      document.querySelector('input[name="payment"]:checked')?.value;
+
+    if (!address || !payment) {
+      alert("Select address & payment");
+      return;
+    }
+
+    const res = await fetch(`${API}/checkout/confirm`, {
+      method: "POST",
+      headers: {
+        Authorization: token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        checkoutSessionId,
+        selectedAddressId: address,
+        paymentMethod: payment,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.message || "Confirm failed");
+      return;
+    }
+
+    console.log("CONFIRM RESPONSE:", data);
+
+    // ================= COD =================
+    if (data.nextStep === "COD_ORDER") {
+
+  const codRes = await fetch(`${API}/payment/cod`, {
+    method: "POST",
+    headers: {
+      Authorization: token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sessionId: checkoutSessionId,
+    }),
+  });
+
+  const codData = await codRes.json();
+
+  if (!codRes.ok) {
+    alert(codData.message || "COD failed");
+    return;
+  }
+
+  alert("Order placed");
+  window.location.href = "/src/payment/Final.html";
+  return;
+}
+
+
+    // ================= ONLINE =================
+    if (data.nextStep === "ONLINE_PAYMENT") {
+
+  const payRes = await fetch(`${API}/payment/online`, {
+    method: "POST",
+    headers: {
+      Authorization: token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sessionId: checkoutSessionId,
+    }),
+  });
+
+  const payData = await payRes.json();
+
+  if (!payRes.ok) {
+    alert(payData.message || "Payment init failed");
+    return;
+  }
+
+  const options = {
+    key: payData.key,
+    amount: payData.amount * 100,
+    currency: payData.currency,
+    order_id: payData.orderId,
+
+    handler: function () {
+      alert("Payment Success");
+      window.location.href = "/src/payment/Final.html";
+    },
+  };
+
+  const rzp = new Razorpay(options);
+  rzp.open();
+}
+
+
+  } catch (err) {
+    console.log(err);
+    alert("Error");
+  }
+};
+
+loadOptions();
+</script>
+
+</body>
+</html>
